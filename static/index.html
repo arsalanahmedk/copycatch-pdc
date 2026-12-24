@@ -1,0 +1,235 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>CopyCatch — Distributed Assignment Similarity Checker</title>
+<link rel="stylesheet" href="/static/styles.css">
+</head>
+<body>
+<div class="layout">
+  <aside class="sidebar">
+    <div class="brand">
+      <div class="brand-mark">CC</div>
+      <div>
+        <div class="brand-name">CopyCatch</div>
+        <div class="brand-sub">PDC Project</div>
+      </div>
+    </div>
+    <nav class="nav">
+      <a href="#dashboard" class="nav-item active">Dashboard</a>
+      <a href="#analysis" class="nav-item">New Analysis</a>
+      <a href="#results" class="nav-item">Results</a>
+      <a href="#how" class="nav-item">How It Works</a>
+      <a href="#history" class="nav-item">History</a>
+    </nav>
+    <div class="sidebar-card">
+      <div class="sidebar-card-title">The problem</div>
+      <p>50 students means <strong>1,225 pairs</strong> to compare by hand.
+         200 students means <strong>19,900 pairs</strong>. Copying hides
+         in that pile — CopyCatch checks every pair in seconds.</p>
+    </div>
+    <div class="sidebar-foot">
+      Arsalan Ahmed<br>B23F0001AI019<br>COMP-460 / COMP-460L
+    </div>
+  </aside>
+
+  <main class="main">
+    <header class="topbar" id="dashboard">
+      <div>
+        <h1>Catch <span class="hl">copied</span> assignments in seconds, not hours.</h1>
+        <p class="subtitle">Upload a class set of assignments. MPI workers compare every
+           pair in parallel and show the teacher the evidence.</p>
+      </div>
+      <div class="status-pill" id="statusPill">
+        <span class="status-dot"></span><span id="statusText">Checking server…</span>
+      </div>
+    </header>
+
+    <section class="kpi-row">
+      <div class="kpi"><div class="kpi-label">Assignments</div><div class="kpi-value" id="kpiDocs">0</div><div class="kpi-note">ready to compare</div></div>
+      <div class="kpi"><div class="kpi-label">Pairs to check</div><div class="kpi-value" id="kpiPairs">0</div><div class="kpi-note">n × (n − 1) / 2</div></div>
+      <div class="kpi"><div class="kpi-label">Flagged pairs</div><div class="kpi-value" id="kpiFlagged">—</div><div class="kpi-note">at or above threshold</div></div>
+      <div class="kpi"><div class="kpi-label">Analysis time</div><div class="kpi-value" id="kpiTime">—</div><div class="kpi-note" id="kpiSpeedup">speedup not measured yet</div></div>
+    </section>
+
+    <section class="grid" id="analysis">
+      <div class="card">
+        <div class="card-head">
+          <h2>1. Add assignments</h2>
+          <span class="badge" id="docCountBadge">0 added</span>
+        </div>
+
+        <div class="dropzone" id="dropzone">
+          <div class="dropzone-title">Drag &amp; drop .txt files here</div>
+          <div class="dropzone-sub">or</div>
+          <label class="btn btn-secondary" for="fileInput">Choose files</label>
+          <input type="file" id="fileInput" accept=".txt,text/plain" multiple hidden>
+          <div class="dropzone-note">File name becomes the student name. Nothing leaves this computer.</div>
+        </div>
+
+        <div class="sample-row">
+          <button class="btn btn-secondary" id="sampleBtn">Load sample class (14)</button>
+          <button class="btn btn-secondary" id="largeBtn">Load large class (200)</button>
+        </div>
+
+        <details class="paste-box">
+          <summary>Paste an assignment manually</summary>
+          <input type="text" id="pasteName" placeholder="Student name">
+          <textarea id="pasteText" rows="5" placeholder="Paste the assignment text here…"></textarea>
+          <button class="btn btn-secondary" id="pasteBtn">Add assignment</button>
+        </details>
+
+        <div class="doc-list" id="docList">
+          <div class="empty">No assignments yet. Load the sample class to see CopyCatch work.</div>
+        </div>
+        <button class="btn btn-ghost" id="clearBtn">Clear all</button>
+      </div>
+
+      <div class="card">
+        <div class="card-head"><h2>2. Run parallel analysis</h2></div>
+
+        <label class="field-label" for="threshold">
+          Flag pairs at or above <strong id="thresholdValue">25%</strong> similarity
+        </label>
+        <input type="range" id="threshold" min="5" max="90" value="25" step="1">
+        <div class="threshold-scale"><span>5% strict</span><span>25% recommended</span><span>90% only near-identical</span></div>
+
+        <div class="risk-legend">
+          <span><i class="dot dot-high"></i>60%+ High — likely copied</span>
+          <span><i class="dot dot-medium"></i>40–60% Medium</span>
+          <span><i class="dot dot-review"></i>25–40% Review — paraphrase?</span>
+          <span><i class="dot dot-normal"></i>Below 25% Normal</span>
+        </div>
+
+        <label class="toggle-row">
+          <input type="checkbox" id="compareSeq" checked>
+          <span>Also run sequentially and measure speedup</span>
+        </label>
+
+        <button class="btn btn-primary btn-large" id="runBtn">Run Analysis</button>
+
+        <div class="progress-wrap" id="progressWrap" hidden>
+          <div class="progress-head">
+            <span id="progressStage">Preparing…</span>
+            <strong id="progressPercent">0%</strong>
+          </div>
+          <div class="progress-bar"><div class="progress-fill" id="progressFill"></div></div>
+          <div class="progress-note" id="progressNote"></div>
+        </div>
+
+        <div class="worker-box">
+          <div class="worker-title">MPI workers</div>
+          <div id="workerList" class="worker-list">
+            <div class="empty">Worker details appear after an analysis.</div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="card" id="results">
+      <div class="card-head">
+        <h2>3. Results</h2>
+        <div class="result-actions">
+          <button class="btn btn-secondary" id="csvBtn" disabled>Download CSV</button>
+          <button class="btn btn-secondary" id="jsonBtn" disabled>Download JSON</button>
+        </div>
+      </div>
+      <div id="resultsEmpty" class="empty big">
+        Run an analysis and the flagged pairs, heatmap and evidence will appear here.
+      </div>
+      <div id="resultsBody" hidden>
+        <div class="result-summary" id="resultSummary"></div>
+
+        <h3>Flagged pairs</h3>
+        <div class="table-wrap">
+          <table>
+            <thead><tr>
+              <th>Student A</th><th>Student B</th><th>Similarity</th>
+              <th>Word overlap</th><th>Phrase overlap</th><th>Risk</th><th></th>
+            </tr></thead>
+            <tbody id="flaggedBody"></tbody>
+          </table>
+        </div>
+        <div class="empty" id="noFlagged" hidden>No pair reached the threshold. Try lowering it to review paraphrased work.</div>
+
+        <div class="grid grid-2">
+          <div>
+            <h3>Similarity distribution</h3>
+            <div id="distribution"></div>
+          </div>
+          <div>
+            <h3>Students needing attention</h3>
+            <div class="table-wrap">
+              <table>
+                <thead><tr><th>Student</th><th>Words</th><th>Highest similarity</th><th>Flagged</th></tr></thead>
+                <tbody id="studentBody"></tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+
+        <h3>Similarity heatmap</h3>
+        <p class="note">Each cell is one pair. Darker red means more similar. Click a flagged row above to see the copied sentences.</p>
+        <div class="heatmap-wrap" id="heatmapWrap"></div>
+      </div>
+    </section>
+
+    <section class="card" id="how">
+      <div class="card-head"><h2>How it works</h2></div>
+      <div class="steps">
+        <div class="step"><div class="step-num">1</div><h4>Clean &amp; weigh words</h4>
+          <p>Stop-words are removed and every assignment becomes a TF-IDF vector, so rare meaningful words count more than common ones.</p></div>
+        <div class="step"><div class="step-num">2</div><h4>Divide the pairs</h4>
+          <p>All n(n−1)/2 pairs are split into small chunks. Profiles are sent to MPI workers once, not with every pair.</p></div>
+        <div class="step"><div class="step-num">3</div><h4>Workers compare in parallel</h4>
+          <p>Each worker scores its pairs with a hybrid of cosine similarity, word overlap and phrase overlap. A free worker immediately gets the next chunk — dynamic load balancing.</p></div>
+        <div class="step"><div class="step-num">4</div><h4>Teacher sees evidence</h4>
+          <p>Results are collected with ANY_SOURCE and MPI.Status. Flagged pairs show the actual common sentences, not just a percentage.</p></div>
+      </div>
+      <p class="note"><strong>Honest limit:</strong> similarity is evidence for the teacher to review,
+      not automatic proof of cheating. Honest answers on the same topic also share words, and a
+      fully rewritten copy can score low. CopyCatch makes the checking fast; the judgement stays human.</p>
+    </section>
+
+    <section class="card" id="history">
+      <div class="card-head"><h2>Analysis history</h2></div>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>Time</th><th>Assignments</th><th>Pairs</th><th>Flagged</th><th>Time taken</th><th>Speedup</th><th>Status</th></tr></thead>
+          <tbody id="historyBody"><tr><td colspan="7" class="empty">No analysis yet in this session.</td></tr></tbody>
+        </table>
+      </div>
+    </section>
+
+    <footer class="footer">
+      CopyCatch · Distributed Assignment Similarity Checker · Parallel &amp; Distributed Computing (COMP-460/460L) · Arsalan Ahmed (B23F0001AI019)
+    </footer>
+  </main>
+</div>
+
+<div class="modal-backdrop" id="modalBackdrop" hidden>
+  <div class="modal" role="dialog" aria-modal="true" aria-labelledby="modalTitle">
+    <div class="modal-head">
+      <div>
+        <h2 id="modalTitle">Evidence</h2>
+        <div class="modal-sub" id="modalSub"></div>
+      </div>
+      <button class="btn btn-ghost" id="modalClose">Close</button>
+    </div>
+    <div class="modal-scores" id="modalScores"></div>
+    <h3>Common sentences</h3>
+    <div id="modalSentences"></div>
+    <h3>Most important shared terms</h3>
+    <div class="chips" id="modalTerms"></div>
+    <div class="grid grid-2">
+      <div><h3 id="modalNameA"></h3><div class="doc-text" id="modalTextA"></div></div>
+      <div><h3 id="modalNameB"></h3><div class="doc-text" id="modalTextB"></div></div>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast" hidden></div>
+<script src="/static/app.js"></script>
+</body>
+</html>

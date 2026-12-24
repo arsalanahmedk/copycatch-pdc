@@ -1,0 +1,10 @@
+services:
+  - type: web
+    name: copycatch-pdc
+    runtime: python
+    plan: free
+    buildCommand: "echo no build needed"
+    startCommand: "python app.py --host 0.0.0.0"
+    envVars:
+      - key: PYTHON_VERSION
+        value: "3.12.0"

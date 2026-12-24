@@ -1,0 +1,3 @@
+# CopyCatch runs on the Python standard library only.
+# Optional, for true MPI parallel mode on your own machine:
+#   pip install mpi4py   (plus an MPI runtime such as OpenMPI or MS-MPI)
