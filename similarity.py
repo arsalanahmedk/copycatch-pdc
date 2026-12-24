@@ -71,6 +71,10 @@ def build_profiles(texts):
             "vector": vector,
             "words": set(tokens),
             "bigrams": set(zip(tokens, tokens[1:])),
+            "word_count": max(len(text.split()), 1),
+            "sentences": {part.strip().lower()
+                          for part in SENTENCE_RE.findall(text)
+                          if len(part.strip()) > 3},
         })
     return profiles
 

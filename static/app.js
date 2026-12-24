@@ -266,6 +266,7 @@ function renderResults(result) {
         <div class="sim-bar"><div class="sim-fill" style="width:${pair.similarity}%;background:${similarityColor(pair.similarity)}"></div></div></td>
       <td>${pair.word_overlap_percent}%</td>
       <td>${pair.phrase_overlap_percent}%</td>
+      <td><strong>${pair.judge_percent ?? "—"}%</strong></td>
       <td><span class="${riskClass(pair.risk)}">${escapeHtml(pair.risk)}</span></td>
       <td><button class="btn btn-secondary" data-pair="${pair.i},${pair.j}">Evidence</button></td>
     </tr>`).join("");
@@ -345,6 +346,7 @@ async function openEvidence(i, j) {
     $("modalSub").textContent =
       "Similarity is evidence for teacher review, not automatic proof of cheating.";
     $("modalScores").innerHTML = `
+      <span class="score-chip">AI Judge ${detail.judge_percent ?? "—"}% copied/paraphrased</span>
       <span class="score-chip">Overall ${detail.similarity}%</span>
       <span class="score-chip">TF-IDF cosine ${detail.cosine_percent}%</span>
       <span class="score-chip">Word overlap ${detail.word_overlap_percent}%</span>

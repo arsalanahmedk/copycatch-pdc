@@ -42,6 +42,9 @@ from pathlib import Path
 from urllib.parse import parse_qs, urlparse
 
 import similarity
+import ml_judge
+
+JUDGE_MODEL = ml_judge.load_model()
 
 try:
     from mpi4py import MPI
@@ -119,7 +122,9 @@ def worker_loop(comm):
                     "type": "pairs",
                     "results": [
                         {"i": i, "j": j,
-                         **similarity.pair_score(profiles[i], profiles[j])}
+                         **similarity.pair_score(profiles[i], profiles[j]),
+                         "judge_percent": ml_judge.judge(
+                             JUDGE_MODEL, "", "", profiles[i], profiles[j])}
                         for i, j in task["pairs"]
                     ],
                 }
@@ -287,6 +292,8 @@ class JobManager:
                 pair_results.append({
                     "i": i, "j": j,
                     **similarity.pair_score(profiles[i], profiles[j]),
+                    "judge_percent": ml_judge.judge(
+                        JUDGE_MODEL, "", "", profiles[i], profiles[j]),
                 })
                 if index % 200 == 0:
                     self._set_progress(
@@ -408,6 +415,8 @@ class JobManager:
             "text_a": documents[i]["text"],
             "text_b": documents[j]["text"],
             **score,
+            "judge_percent": ml_judge.judge(
+                JUDGE_MODEL, "", "", profiles[i], profiles[j]),
             "risk": risk_band(score["similarity"]),
             "common_sentences": similarity.common_sentences(
                 documents[i]["text"], documents[j]["text"]),

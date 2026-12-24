@@ -15,6 +15,7 @@ import urllib.error
 
 import app as copycatch
 import similarity
+import ml_judge
 
 
 class TestSimilarity(unittest.TestCase):
@@ -309,6 +310,28 @@ class SecurityTests(unittest.TestCase):
             copycatch.validate_documents({"documents": [
                 {"name": str(i), "text": "word " * 20}
                 for i in range(301)]})
+
+
+
+class MLJudgeTests(unittest.TestCase):
+    def test_trained_model_exists_and_judges_copies_high(self):
+        model = ml_judge.load_model()
+        self.assertIsNotNone(model)
+        docs = similarity.sample_documents()
+        profiles = similarity.build_profiles([d["text"] for d in docs])
+        names = [d["name"] for d in docs]
+        i, j = names.index("Ali Raza"), names.index("Fatima Noor")
+        self.assertGreater(
+            ml_judge.judge(model, "", "", profiles[i], profiles[j]), 90)
+
+    def test_judge_keeps_honest_pairs_low(self):
+        model = ml_judge.load_model()
+        docs = similarity.sample_documents()
+        profiles = similarity.build_profiles([d["text"] for d in docs])
+        honest = [ml_judge.judge(model, "", "", profiles[i], profiles[j])
+                  for i in range(len(docs)) for j in range(i + 1, len(docs))]
+        # Only the two planted copies may score high.
+        self.assertEqual(sum(1 for p in honest if p >= 50), 2)
 
 
 if __name__ == "__main__":
